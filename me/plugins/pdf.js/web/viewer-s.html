@@ -1,0 +1,48 @@
+
+  <div id="my_canvas"></div>
+  <script src="../builder/pdf.js"></script>
+  <script>
+    var pdfAsDataUri = sessionStorage.getItem('URL_PDF');
+    var pdfData = atob(pdfAsDataUri);
+    var pdfjsLib = window['pdfjs-dist/builder/pdf'];
+    
+    pdfjsLib.GlobalWorkerOptions.workerSrc = '../builder/pdf.worker.js';
+    var loadingTask = pdfjsLib.getDocument({ data: pdfData });
+    loadingTask.promise.then(function (pdf) {
+      var __TOTAL_PAGES = pdf.numPages;
+      var pageNumber = 1;
+      for (let i = 1; i <= __TOTAL_PAGES; i += 1) {
+        var id = 'the-canvas' + i;
+        renderPage(id, pdf, pageNumber++, function pageRenderingComplete() {
+          if (pageNumber > pdf.numPages) {
+            return;
+          }
+          renderPage(id, pdf, pageNumber++, pageRenderingComplete);
+        });
+      }
+    });
+
+    function appendMe(html) {
+      document.getElementById("my_canvas").innerHTML += html;
+    }
+
+    function renderPage(id, pdf, pageNumber, callback) {
+      appendMe("<div style='text-align: center;padding:20px;' ><canvas class='the-canvas' id='" + id + "'></canvas></div>");
+      pdf.getPage(pageNumber).then(function (page) {
+
+        var scale = 1.6;
+        var viewport = page.getViewport({ scale: scale });
+        var canvas = document.getElementById(id);
+        var context = canvas.getContext('2d');
+        canvas.height = viewport.height;
+        canvas.width = viewport.width;
+
+        var renderContext = {
+          canvasContext: context,
+          viewport: viewport
+        };
+        page.render(renderContext).promise.then(callback);
+      });
+
+    }           
+  </script>

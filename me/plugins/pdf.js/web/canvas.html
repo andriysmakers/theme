@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset=UTF-8>
+    <title>Viewer</title>
+    <style>
+        .data-pdf-canvas {
+            background-color: white;
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .scrollable-element {
+            scrollbar-width: thin;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="div-pdf-viewer"></div>
+    <script src="../builder/pdf.js?v=1"></script>
+    <script>
+        const pdfAsDataUri = sessionStorage.getItem('URL_PDF');
+        const pdfData = atob(pdfAsDataUri);
+        const pdfjsLib = window['pdfjs-dist/builder/pdf'];
+        try {
+            pdfjsLib.GlobalWorkerOptions.workerSrc = '../builder/pdf.worker.js?v=1';
+            const loadingTask = pdfjsLib.getDocument({
+                data: pdfData
+            });
+            loadingTask.promise.then(function(pdf) {
+                var __TOTAL_PAGES = pdf.numPages;
+                var pageNumber = 1;
+                for (let i = 1; i <= __TOTAL_PAGES; i += 1) {
+                    var id = 'the-canvas' + i;
+                    renderPage(id, pdf, pageNumber++, function pageRenderingComplete() {
+                        if (pageNumber > pdf.numPages) {
+                            return;
+                        }
+                        renderPage(id, pdf, pageNumber++, pageRenderingComplete);
+                    });
+
+                }
+            });
+        } catch (err) {
+            document.body.innerHTML = "Browser Tidak Support!";
+        }
+
+        function appendMe(html) {
+            document.getElementById("div-pdf-viewer").innerHTML += html;
+        }
+
+        function renderPage(id, pdf, pageNumber, callback) {
+            appendMe('<div class="data-pdf-canvas"><canvas id="' + id + '"></canvas></div>');
+            pdf.getPage(pageNumber).then(function(page) {
+
+                var scale = 1.2;
+                var viewport = page.getViewport({
+                    scale: scale
+                });
+                var canvas = document.getElementById(id);
+                var context = canvas.getContext('2d');
+                canvas.height = viewport.height;
+                canvas.width = viewport.width;
+
+                var renderContext = {
+                    canvasContext: context,
+                    viewport: viewport
+                };
+                page.render(renderContext).promise.then(callback);
+            });
+
+        }
+    </script>
+</body>
+
+</html>
